@@ -52,6 +52,8 @@ pub struct ModelCapabilities {
     pub supports_l2_hicache: bool,
     /// Whether the family supports decoupled L2 CPU pinned prefix-state offload (`HostStateSlab`).
     pub supports_l2_state_offload: bool,
+    /// Whether speculative decode verify rounds apply per-request PEFT LoRA adapters.
+    pub supports_spec_lora: bool,
 }
 
 impl ModelFamily {
@@ -72,6 +74,7 @@ impl ModelFamily {
                 fixed_kv_codec: None,
                 supports_l2_hicache: true,
                 supports_l2_state_offload: true,
+                supports_spec_lora: false,
             },
             Self::Gemma4 => ModelCapabilities {
                 supports_dynamic_k: true,
@@ -86,6 +89,7 @@ impl ModelFamily {
                 fixed_kv_codec: None,
                 supports_l2_hicache: true,
                 supports_l2_state_offload: false,
+                supports_spec_lora: false,
             },
             Self::Qwen4Moe => ModelCapabilities {
                 supports_dynamic_k: true,
@@ -100,6 +104,7 @@ impl ModelFamily {
                 fixed_kv_codec: None,
                 supports_l2_hicache: true,
                 supports_l2_state_offload: true,
+                supports_spec_lora: false,
             },
             Self::DeepseekV41 => ModelCapabilities {
                 supports_dynamic_k: true,
@@ -115,6 +120,7 @@ impl ModelFamily {
                 fixed_kv_codec: Some(KvCodecKind::Int8PerTokenHead),
                 supports_l2_hicache: false,
                 supports_l2_state_offload: true,
+                supports_spec_lora: false,
             },
             Self::GlmLoop => ModelCapabilities {
                 supports_dynamic_k: true,
@@ -129,6 +135,7 @@ impl ModelFamily {
                 fixed_kv_codec: Some(KvCodecKind::Int8PerTokenHead),
                 supports_l2_hicache: false,
                 supports_l2_state_offload: true,
+                supports_spec_lora: false,
             },
             Self::Inkling2 => ModelCapabilities {
                 supports_dynamic_k: true,
@@ -143,6 +150,7 @@ impl ModelFamily {
                 fixed_kv_codec: None,
                 supports_l2_hicache: true,
                 supports_l2_state_offload: true,
+                supports_spec_lora: false,
             },
             Self::Mistral5 => ModelCapabilities {
                 supports_dynamic_k: true,
@@ -157,6 +165,7 @@ impl ModelFamily {
                 fixed_kv_codec: None,
                 supports_l2_hicache: true,
                 supports_l2_state_offload: true,
+                supports_spec_lora: false,
             },
             Self::MuseGlimmer => ModelCapabilities {
                 supports_dynamic_k: true,
@@ -173,6 +182,7 @@ impl ModelFamily {
                 fixed_kv_codec: None,
                 supports_l2_hicache: true,
                 supports_l2_state_offload: true,
+                supports_spec_lora: true,
             },
         }
     }

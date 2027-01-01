@@ -328,6 +328,7 @@ pub struct ContinuousScheduler {
     policy: policy::StepBudgetController,
     pub(super) uses_physical_kv_positions: bool,
     pub(super) supports_dynamic_k: bool,
+    pub(super) supports_spec_lora: bool,
     pub(super) uses_ngram_prefix_seed: bool,
     /// Native shifted-MTP KV is part of each hybrid checkpoint's physical block payload.
     pub(super) mtp_prefix_next: bool,
@@ -413,6 +414,7 @@ impl ContinuousScheduler {
             policy: policy::StepBudgetController::default(),
             uses_physical_kv_positions: false,
             supports_dynamic_k: true,
+            supports_spec_lora: false,
             uses_ngram_prefix_seed: false,
             mtp_prefix_next: false,
             eos_token_ids,
@@ -452,7 +454,13 @@ impl ContinuousScheduler {
         let caps = family.capabilities();
         self.uses_physical_kv_positions = caps.uses_physical_kv_positions;
         self.supports_dynamic_k = caps.supports_dynamic_k;
+        self.supports_spec_lora = caps.supports_spec_lora;
         self
+    }
+
+    pub(super) fn supports_spec_request_for(&self, req: &GenerateRequest) -> bool {
+        (req.lora_adapter.is_none() || self.supports_spec_lora)
+            && req.sampling.top_logprobs <= crate::request::MAX_TOP_LOGPROBS
     }
 
     pub(crate) fn with_mtp_prefix_next(mut self, enabled: bool) -> Self {
@@ -1210,7 +1218,7 @@ impl ContinuousScheduler {
                 });
                 break;
             };
-            let mtp_slot = if self.mtp_steps > 0 && !Self::supports_spec_request(&req) {
+            let mtp_slot = if self.mtp_steps > 0 && !self.supports_spec_request_for(&req) {
                 -1
             } else {
                 self.alloc_mtp_slot()

@@ -142,6 +142,9 @@ pub struct MtpRoundInput {
     /// What the target says to a row goes by that row alone: no request has penalties, a mask or
     /// log-probabilities. The drafts may then be trees ([`crate::DraftTrees`]).
     pub plain: bool,
+    /// Optional per-sequence active LoRA adapter slot IDs (`len == num_seqs`; `-1` = base model).
+    /// Empty when no request in this verify round uses a LoRA adapter (zero overhead).
+    pub lora_adapter_ids: Vec<i32>,
 }
 
 /// Host-side descriptor for post-verify MTP KV & hidden-state sync.

@@ -324,7 +324,8 @@ impl CapturedGraphTracker {
                 }
             }
             ScheduledWork::MtpRound(m) => {
-                if !m.hicache_evict_ops.is_empty()
+                if !m.round.lora_adapter_ids.is_empty()
+                    || !m.hicache_evict_ops.is_empty()
                     || !m.state_l2_demote_ops.is_empty()
                     || !m.state_l2_promote_ops.is_empty()
                 {

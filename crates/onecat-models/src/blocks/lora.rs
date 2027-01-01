@@ -391,8 +391,37 @@ impl LoraPool {
             &input.query_start_loc,
             input.num_tokens,
         )?;
+        self.prepare_slots(&slots, &input.lora_adapter_ids, stream)
+    }
+
+    /// Prepares uniform `k1`-token verify runs for `eff_b` sequences (padded slots take `-1`).
+    pub(crate) fn prepare_uniform(
+        &mut self,
+        adapter_ids: &[i32],
+        eff_b: usize,
+        k1: usize,
+        stream: OnecatStream,
+    ) -> Result<()> {
+        self.clear();
+        if adapter_ids.is_empty() || eff_b == 0 || k1 == 0 {
+            return Ok(());
+        }
+        let mut slots = Vec::with_capacity(eff_b * k1);
+        for b in 0..eff_b {
+            let id = adapter_ids.get(b).copied().unwrap_or(-1);
+            slots.extend(std::iter::repeat_n(id, k1));
+        }
+        self.prepare_slots(&slots, adapter_ids, stream)
+    }
+
+    fn prepare_slots(
+        &mut self,
+        slots: &[i32],
+        adapter_ids: &[i32],
+        stream: OnecatStream,
+    ) -> Result<()> {
         self.tokens = slots.len();
-        for &slot in &input.lora_adapter_ids {
+        for &slot in adapter_ids {
             if slot == -1 || self.active.contains(&slot) {
                 continue;
             }
@@ -400,7 +429,7 @@ impl LoraPool {
                 .adapters
                 .get_mut(&slot)
                 .ok_or_else(|| anyhow::anyhow!("invalid adapter slot {slot}"))?;
-            a.spans = spans_of(&slots, slot);
+            a.spans = spans_of(slots, slot);
             let mask: Vec<i32> = slots
                 .iter()
                 .map(|&v| if v == slot { 0 } else { -1 })

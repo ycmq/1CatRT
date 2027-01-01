@@ -243,6 +243,22 @@ impl ContinuousScheduler {
                 .collect();
             (samp, sds)
         };
+        let lora_adapter_ids = if rows
+            .iter()
+            .any(|&idx| self.running[idx].req.lora_adapter.is_some())
+        {
+            rows.iter()
+                .map(|&idx| {
+                    self.running[idx]
+                        .req
+                        .lora_adapter
+                        .as_ref()
+                        .map_or(-1, |a| a.slot_id())
+                })
+                .collect()
+        } else {
+            Vec::new()
+        };
         Some(ScheduledMtpRound {
             round: MtpRoundInput {
                 num_seqs: num_seqs as i32,
@@ -260,6 +276,7 @@ impl ContinuousScheduler {
                 rope_pos_deltas,
                 draft_sampling: Vec::new(),
                 plain,
+                lora_adapter_ids,
             },
             seq_ids,
             old_gdn_slots,

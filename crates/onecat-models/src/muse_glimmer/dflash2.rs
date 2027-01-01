@@ -301,6 +301,7 @@ impl MuseGlimmerRank {
         let max_k = self.df_ref()?.max_steps();
         let lm_sharded = self.lm_head.is_sharded();
         let rank = self.shared.rank;
+        let has_lora = !round.lora_adapter_ids.is_empty();
         if let (Some(swa), Some(df)) = (self.swa_ring.as_mut(), self.dflash2.as_mut()) {
             let l = df.round_layout(graph_cache, round, bucket_size);
             swa.stage_mtp_verify_k1(round, l.eff_b, l.k1, l.dst_stride, stream)?;
@@ -338,14 +339,21 @@ impl MuseGlimmerRank {
                 bucket_size,
                 &self.step_io.d_block_table,
                 &self.scratch.d_workspace,
-                true,
+                !has_lora,
                 stream,
             )?
         };
         self.has_rope_pos_delta = layout.has_rope_delta;
 
-        let verify_lm_in_graph = layout.use_graph && self.lm_head.can_capture_argmax(comm);
-        if layout.use_graph {
+        if has_lora {
+            self.lora
+                .prepare_uniform(&round.lora_adapter_ids, layout.eff_b, layout.k1, stream)?;
+        } else {
+            self.lora.clear();
+        }
+        let verify_use_graph = layout.use_graph && !has_lora;
+        let verify_lm_in_graph = verify_use_graph && self.lm_head.can_capture_argmax(comm);
+        if verify_use_graph {
             let vk = spec_graph_key(MTP_VERIFY_GRAPH_BASE, layout.eff_b, layout.active_k, max_k);
             graph_cache.launch(vk, stream)?;
         } else {
@@ -375,7 +383,7 @@ impl MuseGlimmerRank {
                 stream,
                 None,
                 None,
-                None,
+                has_lora.then_some(&self.lora),
             )?;
         }
 

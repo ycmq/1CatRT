@@ -13,7 +13,7 @@ use std::time::{Duration, Instant};
 use onecat_plan::SchedulePolicyKind;
 
 use super::decode_interruption::DecodeInterruption;
-use super::{ActiveSequence, ContinuousScheduler, GenerateRequest, ScheduledWork};
+use super::{ActiveSequence, ContinuousScheduler, ScheduledWork};
 
 /// Waiting-queue request ordering policy (`--schedule-policy lpm|fcfs`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -923,7 +923,8 @@ impl ContinuousScheduler {
         }
     }
 
-    pub(super) fn supports_spec_request(req: &GenerateRequest) -> bool {
+    #[cfg(test)]
+    pub(super) fn supports_spec_request(req: &super::GenerateRequest) -> bool {
         req.lora_adapter.is_none() && req.sampling.top_logprobs <= crate::request::MAX_TOP_LOGPROBS
     }
 
@@ -932,7 +933,7 @@ impl ContinuousScheduler {
             || !seq.mtp_ready
             || seq.mtp_slot < 0
             || seq.mtp_slot as usize >= self.mtp_max_batch
-            || !Self::supports_spec_request(&seq.req)
+            || !self.supports_spec_request_for(&seq.req)
         {
             return false;
         }
